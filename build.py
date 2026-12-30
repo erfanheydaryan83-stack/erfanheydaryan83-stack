@@ -2,18 +2,23 @@
 import json, os, random, textwrap, datetime as dt, urllib.request, urllib.error
 from xml.sax.saxutils import escape as e
 with open("config.json", encoding="utf-8") as _f: C = json.load(_f)
-W = 900
+W, PAD = 860, 20  # content width and inner margin of every card
 THEMES = {"dark": dict(bg="#000000", fg="#f0f0f0", dim="#8b8b8b", line="#222222", s=["#1c0606","#5c0b0b","#9e1010","#e01b1b","#ff5a4f"]),
           "light": dict(bg="#ffffff", fg="#161616", dim="#6a6a6a", line="#e4e4e4", s=["#f4e4e4","#f7b4ae","#ee6a60","#cf1f1f","#8c0d0d"])}
 GLYPHS = dict(zip("ABCDEFGHIJKLMNOPQRSTUVWXYZ", """7E1111117E 7F49494936 3E41414122 7F4141221C 7F49494941 7F09090901 3E4149497A 7F0808087F 00417F4100 2040413F01
 7F08142241 7F40404040 7F020C027F 7F0408107F 3E4141413E 7F09090906 3E4151215E 7F09192946 4649494931 01017F0101 3F4040403F 1F2040201F 3F4038403F 6314081463 0708700807 6151494543""".split()))
 
 def sq(x, y, size, fill): return f'<rect class="q d{random.randrange(20)}" x="{x:.1f}" y="{y:.1f}" width="{size}" height="{size}" rx="1" fill="{fill}"/>'
-def tx(x, y, s, fill, size=13, extra=""): return f'<text x="{x}" y="{y}" fill="{fill}" font-size="{size}" {extra}>{e(str(s))}</text>'
+def tx(x, y, s, fill, size=13, extra=""):
+    s = str(s)
+    if not s: return ""
+    return f'<text x="{x}" y="{y}" fill="{fill}" font-size="{size}" textLength="{len(s)*size*.6:.0f}" lengthAdjust="spacingAndGlyphs" {extra}>{e(s)}</text>'
 def head(t, title, cmd, x=0, y=0):
     return sq(x, y+8, 10, t["s"][3]) + tx(x+18, y+18, title, t["fg"], 15, 'font-weight="bold"') + tx(x+30+len(title)*9.5, y+18, cmd, t["dim"])
 
 def svg(path, w, h, body, t):
+    w, h = w+2*PAD, h+2*PAD
+    body = f'<rect x=".5" y=".5" width="{w-1}" height="{h-1}" rx="8" fill="none" stroke="{t["line"]}"/><g transform="translate({PAD},{PAD})">{body}</g>'
     delays = "".join(f".d{i}{{animation-delay:{i*.07:.2f}s}}" for i in range(20))
     css = ("text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}"
            ".q{animation:b 14s infinite both}@keyframes b{0%,1%{opacity:0}4%{opacity:1}6%{opacity:.35}9%,91%{opacity:1}97%,100%{opacity:0}}"
@@ -101,7 +106,7 @@ def streak(t, d):
         col, row = divmod(i+off, 7)
         b += sq(30+col*13.5, 40+row*13.5, 11, t["s"][0 if not n else min(4, 1+n//3)])
     for label, row in (("Mon",1),("Wed",3),("Fri",5)): b += tx(0, 49+row*13.5, label, t["dim"], 9)
-    for i, (v, label) in enumerate([(f"{sum(n for _,n in days):,}","contributions"),(f"{cur} days","current streak"),(f"{best} days","longest, past year")]):
+    for i, (v, label) in enumerate([(f"{sum(n for _,n in days):,}","contributions"),(f"{cur} day"+"s"*(cur != 1),"current streak"),(f"{best} day"+"s"*(best != 1),"longest, past year")]):
         b += tx(W, 52+i*36, v, t["s"][3] if i == 0 else t["fg"], 17, 'text-anchor="end" font-weight="bold"') + tx(W, 66+i*36, label, t["dim"], 10, 'text-anchor="end"')
     return 150, b
 
@@ -115,13 +120,13 @@ def timeline(t, d):
     today = dt.date.today(); end = today.year*12+today.month-1
     for c in range(0, 24, 4):
         m = end-23+c
-        b += tx(190+c*29, 42, dt.date(m//12, m%12+1, 1).strftime("%b %y"), t["dim"], 10)
+        b += tx(190+c*28, 42, dt.date(m//12, m%12+1, 1).strftime("%b %y"), t["dim"], 10)
     for i, r in enumerate(d["repos"][:8]):
         y = 52+i*20
         a, z = (max(0, min(23, int(r[k][:4])*12+int(r[k][5:7])-1-(end-23))) for k in ("created", "pushed"))
         b += tx(0, y+10, r["name"][:24], t["fg"], 11)
         for c in range(24):
-            b += sq(190+c*29, y, 12, t["s"][(4 if c == z else 3) if a <= c <= z else 0])
+            b += sq(190+c*28, y, 12, t["s"][(4 if c == z else 3) if a <= c <= z else 0])
     return 60+20*len(d["repos"][:8]), b
 
 def apply_live(d):
@@ -179,53 +184,95 @@ def fetch():
 def pic(name, alt, width="100%"):
     return f'<picture><source media="(prefers-color-scheme: light)" srcset="assets/{name}-light.svg"><img src="assets/{name}-dark.svg" alt="{e(alt)}" width="{width}"></picture>'
 
-def resume_md(r):
-    """Render the resume (about, skills, experience, ...) as plain Markdown."""
-    md = ["## About", r["about"]]
-    if r.get("skills"):
-        md.append("## Skills\n\n" + "\n".join(f"- **{g}:** " + ", ".join(items) for g, items in r["skills"]))
-    if r.get("experience"):
-        jobs = []
-        for j in r["experience"]:
-            block = f"### {j['role']} · {j['org']}\n`{j['date']}`"
-            if j.get("points"): block += "\n" + "\n".join(f"- {p}" for p in j["points"])
-            jobs.append(block)
-        md.append("## Experience\n\n" + "\n\n".join(jobs))
-    if r.get("projects"):
-        projects = []
-        for p in r["projects"]:
-            block = f"### {p['name']}\n{p['desc']}"
-            if p.get("stack"): block += "\n" + " ".join(f"`{s}`" for s in p["stack"])
-            projects.append(block)
-        md.append("## Projects\n\n" + "\n\n".join(projects))
-    if r.get("education"):
-        md.append("## Education\n\n" + "\n\n".join(
-            f"### {e['degree']} · {e['school']}\n`{e['date']}`" + (f"\n{e['note']}" if e.get("note") else "")
-            for e in r["education"]))
-    if r.get("certifications"):
-        md.append("## Certifications & Activities\n\n" + "\n".join(f"- {c}" for c in r["certifications"]))
-    if r.get("highlights"):
-        md.append("## Highlights\n\n" + "\n".join(f"- {h}" for h in r["highlights"]))
-    if r.get("contact"):
-        md.append("## Contact\n\n" + " · ".join(f"[{n}]({u})" for n, u in r["contact"]))
-    return "\n\n".join(md)
+def wrap(text, width, size):
+    return textwrap.wrap(text, max(8, int(width/(size*.6))))
+
+def lines(x, y, text, width, color, size=12, gap=19):
+    """Wrapped paragraph; returns (svg, y below it)."""
+    rows = wrap(text, width, size)
+    return "".join(tx(x, y+i*gap, row, color, size) for i, row in enumerate(rows)), y+len(rows)*gap
+
+def chips(x, y, items, t, size=11):
+    b, cx = "", x
+    for item in items:
+        w = len(item)*size*.6+16
+        if cx+w > W and cx > x: cx, y = x, y+26
+        b += f'<rect class="q d{random.randrange(20)}" x="{cx:.1f}" y="{y}" width="{w:.1f}" height="20" rx="3" fill="{t["s"][0]}" stroke="{t["s"][2]}"/>' + tx(f"{cx+8:.1f}", y+14, item, t["fg"], size)
+        cx += w+6
+    return b, y+26
+
+def about(t, r):
+    p, y = lines(0, 48, r["about"], W, t["fg"], 13, 21)
+    return y-8, head(t, "about", "cat README") + p
+
+def skills(t, r):
+    b, y = head(t, "skills", "ls ~/stack"), 40
+    for group, items in r["skills"]:
+        b += sq(0, y+3, 8, t["s"][3]) + tx(14, y+11, group, t["s"][3], 13, 'font-weight="bold"')
+        c, y = chips(0, y+20, items, t); b += c; y += 8
+    return y, b
+
+def timeline_list(t, title, cmd, entries):
+    """entries: (heading, sub-heading, date, paragraphs, tags)"""
+    b, y, marks = head(t, title, cmd), 50, []
+    for name, org, date, points, tags in entries:
+        marks.append(y)
+        b += sq(0, y-9, 10, t["s"][3])
+        for row in wrap(name, W-170, 14): b += tx(22, y, row, t["fg"], 14, 'font-weight="bold"'); y += 19
+        b += tx(W, marks[-1], date, t["dim"], 11, 'text-anchor="end"')
+        if org: b += tx(22, y, org, t["s"][3], 12); y += 19
+        for p in points:
+            c, y = lines(22, y, p, W-22, t["dim"]); b += c
+        if tags:
+            c, y = chips(22, y-8, tags, t, 10); b += c; y += 8
+        y += 16
+    rail = f'<path d="M5 {marks[0]}V{marks[-1]}" stroke="{t["s"][1]}" stroke-width="2"/>'
+    return y-20, rail + b
+
+def bullets(t, title, cmd, items):
+    b, y = head(t, title, cmd), 48
+    for item in items:
+        b += sq(0, y-8, 8, t["s"][2])
+        c, y = lines(18, y, item, W-18, t["fg"]); b += c; y += 4
+    return y-8, b
+
+def resume_cards(t, r):
+    jobs = [(j["role"], j["org"], j["date"], j.get("points", []), []) for j in r.get("experience", [])]
+    work = [(p["name"], "", "", [p["desc"]], p.get("stack", [])) for p in r.get("projects", [])]
+    edu = [(x["degree"], x["school"], x["date"], [x["note"]] if x.get("note") else [], []) for x in r.get("education", [])]
+    cards = {"about": about(t, r)}
+    if r.get("skills"): cards["skills"] = skills(t, r)
+    if jobs: cards["experience"] = timeline_list(t, "experience", "git log --graph", jobs)
+    if work: cards["work"] = timeline_list(t, "projects", "gh repo list", work)
+    if edu: cards["education"] = timeline_list(t, "education", "cat education.log", edu)
+    if r.get("certifications"): cards["certs"] = bullets(t, "certifications", "ls ~/certs", r["certifications"])
+    if r.get("highlights"): cards["highlights"] = bullets(t, "highlights", "cat highlights", r["highlights"])
+    return cards
 
 def main():
     os.makedirs("assets", exist_ok=True)
     d = fetch(); apply_live(d); user = os.getenv("GH_USER") or C["username"]
     for mode, t in THEMES.items():
         random.seed(42)
-        cards = {"hero":hero(t),"stats":stats(t,d),"streak":streak(t,d),"timeline":timeline(t,d),"push":push(t,d)}
+        cards = {"hero":hero(t),"stats":stats(t,d),"streak":streak(t,d),"timeline":timeline(t,d),"push":push(t,d), **resume_cards(t, C["resume"])}
         for n, (h, body) in cards.items(): svg(f"assets/{n}-{mode}.svg", W, h, body, t)
+        for name, _ in C["resume"].get("contact", []):
+            svg(f"assets/contact-{name}-{mode}.svg", 110, 20, sq(10,5,10,t["s"][3]) + tx(28,15,name,t["fg"],12), t)
         for i, (n, l1, l2, lang) in enumerate(C["projects"]):
-            b = f'<rect x=".5" y=".5" width="439" height="119" rx="6" fill="none" stroke="{t["line"]}"/>' + sq(16,18,10,t["s"][3]) + tx(34,28,n,t["s"][3],15,'font-weight="bold"') + tx(16,56,l1,t["dim"],12) + tx(16,74,l2,t["dim"],12) + sq(16,95,9,t["s"][2]) + tx(32,104,lang,t["fg"],12)
-            svg(f"assets/project{i}-{mode}.svg", 440, 120, b, t)
-    md = [pic("hero", f'{C["name"]}: {C["headline"]}'), resume_md(C["resume"]), pic("stats","GitHub stats"), pic("streak","Contribution streak")]
+            b = sq(16,18,10,t["s"][3]) + tx(34,28,n,t["s"][3],15,'font-weight="bold"') + tx(16,50,l1[:52],t["dim"],12) + tx(16,66,l2[:52],t["dim"],12) + sq(16,72,8,t["s"][2]) + tx(32,80,lang,t["fg"],11)
+            svg(f"assets/project{i}-{mode}.svg", 400, 80, b, t)
+    md = [pic("hero", f'{C["name"]}: {C["headline"]}'), *[pic(n, n) for n in resume_cards(THEMES["dark"], C["resume"])], pic("stats","GitHub stats"), pic("streak","Contribution streak")]
     if d["repos"]: md.append(pic("timeline","Project timeline"))
     if C["projects"]:
         md.append("### Pinned repositories")
         md.append(" ".join(f'<a href="https://github.com/{user}/{p[0]}">{pic(f"project{i}", p[0], "49%")}</a>' for i, p in enumerate(C["projects"])))
+    links = C["resume"].get("contact", [])
+    md.append('<p align="center">' + " ".join(f'<a href="{u}">{pic("contact-"+n, n, "150")}</a>' for n, u in links) + "</p>")
     md.append(pic("push","git push origin main"))
+    r = C["resume"]  # selectable, searchable copy for recruiters and screen readers
+    text = [r["about"]] + [f"**{g}:** {', '.join(i)}" for g, i in r.get("skills", [])]
+    text += [f"**{j['role']}**, {j['org']} ({j['date']})" for j in r.get("experience", [])]
+    md.append("<details>\n<summary>Plain-text resume</summary>\n\n" + "\n\n".join(text) + "\n\n</details>")
     open("README.md","w",encoding="utf-8").write("\n\n".join(md)+"\n")
 
 if __name__ == "__main__": main()
