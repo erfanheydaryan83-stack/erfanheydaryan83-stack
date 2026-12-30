@@ -34,36 +34,30 @@
   ]
  ],
  "stack": [
-  [
-   "Py",
-   "Python",
-   "#4b8bbe"
-  ],
-  [
-   "Dj",
-   "Django",
-   "#44b78b"
-  ],
-  [
-   "N+",
-   "Network+",
-   "#e0483e"
-  ],
-  [
-   "CA",
-   "Comp. Arch",
-   "#bbbbbb"
-  ],
-  [
-   "Se",
-   "Security",
-   "#f0a830"
-  ],
-  [
-   "Gt",
-   "Git",
-   "#f05032"
-  ]
+  ["Py", "Python", "#4b8bbe"],
+  ["Dj", "Django", "#44b78b"],
+  ["Fa", "FastAPI", "#009688"],
+  ["Ja", "Java", "#f89820"],
+  ["My", "MySQL", "#4479a1"],
+  ["Pg", "PostgreSQL", "#5c7cfa"],
+  ["Mg", "MongoDB", "#47a248"],
+  ["Rd", "Redis", "#dc382d"],
+  ["Dk", "Docker", "#2496ed"],
+  ["Gt", "Git", "#f05032"],
+  ["Lx", "Linux", "#f6c915"],
+  ["Bs", "Bash", "#4eaa25"],
+  ["Ng", "Nginx", "#27ae60"],
+  ["AW", "AWS", "#ff9900"],
+  ["N+", "Network+", "#e0483e"],
+  ["CC", "CCNA", "#1ba0d7"],
+  ["Se", "Security", "#f0a830"],
+  ["Es", "ESP32", "#e7352c"],
+  ["Vo", "VoIP", "#5aa9e6"],
+  ["n8n", "n8n", "#ea4b71"],
+  ["Sl", "Selenium", "#43b02a"],
+  ["CV", "OpenCV", "#7b61ff"],
+  ["NP", "NumPy", "#4dabcf"],
+  ["TF", "TensorFlow", "#ff6f00"]
  ],
  "projects": [],
  "socials": {
