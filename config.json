@@ -1,0 +1,87 @@
+{
+ "username": "erfanheydaryan83-stack",
+ "projects_mode": "auto",
+ "log_mode": "manual",
+ "name": "ERFAN",
+ "headline": "Backend developer · Python & Django · Security path",
+ "location": "Mashhad, Iran",
+ "avatar": "avatar.png",
+ "log": [
+  [
+   "a1f3c20",
+   "building backends with Python & Django",
+   "now"
+  ],
+  [
+   "7be91d4",
+   "on the security path",
+   "now"
+  ],
+  [
+   "3c08e5a",
+   "networking: Network+",
+   "now"
+  ],
+  [
+   "9d42b17",
+   "computer architecture",
+   "now"
+  ],
+  [
+   "52965e8",
+   "init: joined GitHub",
+   "Feb 2026"
+  ]
+ ],
+ "stack": [
+  [
+   "Py",
+   "Python",
+   "#4b8bbe"
+  ],
+  [
+   "Dj",
+   "Django",
+   "#44b78b"
+  ],
+  [
+   "N+",
+   "Network+",
+   "#e0483e"
+  ],
+  [
+   "CA",
+   "Comp. Arch",
+   "#bbbbbb"
+  ],
+  [
+   "Se",
+   "Security",
+   "#f0a830"
+  ],
+  [
+   "Gt",
+   "Git",
+   "#f05032"
+  ]
+ ],
+ "projects": [],
+ "socials": {
+  "GitHub": "https://github.com/erfanheydaryan83-stack",
+  "Email": "mailto:erfanheydaryan83@gmail.com"
+ },
+ "demo": {
+  "Commits": 1870,
+  "PRs": 64,
+  "Issues": 84,
+  "Stars": 112,
+  "Repos": 34,
+  "langs": {
+   "JavaScript": 46,
+   "TypeScript": 28,
+   "CSS": 14,
+   "Python": 8,
+   "HTML": 4
+  }
+ }
+}
