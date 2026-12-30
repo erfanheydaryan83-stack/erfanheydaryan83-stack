@@ -97,8 +97,4 @@ Focus: programming, computer networks, data structures and system architecture.
 
 <picture><source media="(prefers-color-scheme: light)" srcset="assets/streak-light.svg"><img src="assets/streak-dark.svg" alt="Contribution streak" width="100%"></picture>
 
-### Pinned repositories
-
-<a href="https://github.com/erfanheydaryan83-stack/erfanheydaryan83-stack"><picture><source media="(prefers-color-scheme: light)" srcset="assets/project0-light.svg"><img src="assets/project0-dark.svg" alt="erfanheydaryan83-stack" width="49%"></picture></a>
-
 <picture><source media="(prefers-color-scheme: light)" srcset="assets/push-light.svg"><img src="assets/push-dark.svg" alt="git push origin main" width="100%"></picture>
