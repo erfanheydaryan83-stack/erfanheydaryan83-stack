@@ -4,6 +4,7 @@
  "headline": "Cybersecurity student · Network engineer · Python & Java",
  "location": "Mashhad, Iran",
  "avatar": "avatar.png",
+ "stack_featured": ["JavaScript", "TypeScript", "React", "Node.js", "Python", "Django", "FastAPI", "Java", "Three.js", "Tailwind CSS", "PostgreSQL", "Docker", "Linux", "Figma", "Redis", "Git"],
  "projects_mode": "auto",
  "projects": [],
  "resume": {
