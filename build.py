@@ -59,21 +59,6 @@ def hero(t):
                 if bits >> row & 1: b += sq(300+(i*6+col)*cell, 80+row*cell, cell-2, t["s"][random.choice([3,3,4])])
     return 300, b + tx(300, 220, C["headline"], t["fg"], 15, 'font-weight="bold"') + sq(300, 236, 9, t["s"][3]) + tx(316, 245, C["location"], t["dim"])
 
-def about(t):
-    b = head(t, "about", "git log --graph")
-    b += f'<path d="M7 45V{45+28*(len(C["log"])-1)}" stroke="{t["s"][2]}" stroke-width="2"/>'
-    for i, (h, msg, when) in enumerate(C["log"]):
-        y = 45+28*i
-        b += sq(2, y-5, 10, t["s"][3]) + tx(26, y+4, h, t["dim"]) + tx(94, y+4, ("(HEAD → main) " if i == 0 else "") + msg, t["fg"], 12) + tx(W, y+4, when, t["dim"], 11, 'text-anchor="end"')
-    return 45+28*len(C["log"]), b
-
-def stack(t):
-    b = head(t, "stack", f"ls ~/stack | wc -l  {len(C['stack'])}")
-    for i, (ab, label, color) in enumerate(C["stack"]):
-        x, y = (i % 8)*112+30, 40+(i//8)*80
-        b += f'<rect class="q d{i}" x="{x}" y="{y}" width="38" height="38" rx="6" fill="{color}"/>' + tx(x+19, y+25, ab, "#111111", 14, 'text-anchor="middle" font-weight="bold"') + tx(x+19, y+58, label, t["fg"], 11, 'text-anchor="middle"')
-    return 40+80*((len(C["stack"])+7)//8), b
-
 def stats(t, d):
     b = head(t, "stats", "")
     keys = ["Commits","PRs","Issues","Stars","Repos"]
@@ -140,11 +125,9 @@ def timeline(t, d):
     return 60+20*len(d["repos"][:8]), b
 
 def apply_live(d):
-    """Replace the manual projects and log with GitHub data when set to "auto"."""
+    """Replace the manual projects with pinned GitHub repos when set to "auto"."""
     if C.get("projects_mode") == "auto" and "picks" in d:
         C["projects"] = [[r["name"], *(textwrap.wrap(r["desc"], 48, max_lines=2, placeholder="...")+["", ""])[:2], r["lang"]] for r in d["picks"][:4]]
-    if C.get("log_mode") == "auto" and d.get("commits"):
-        C["log"] = [[c["oid"], textwrap.shorten(c["repo"]+": "+c["msg"], 74, placeholder="..."), c["date"]] for c in d["commits"][:6]]
 
 def sample_repos(d):
     today = dt.date.today()
@@ -195,21 +178,53 @@ def fetch():
 def pic(name, alt, width="100%"):
     return f'<picture><source media="(prefers-color-scheme: light)" srcset="assets/{name}-light.svg"><img src="assets/{name}-dark.svg" alt="{e(alt)}" width="{width}"></picture>'
 
+def resume_md(r):
+    """Render the resume (about, skills, experience, ...) as plain Markdown."""
+    md = ["## About", r["about"]]
+    if r.get("skills"):
+        md.append("## Skills\n\n" + "\n".join(f"- **{g}:** " + ", ".join(items) for g, items in r["skills"]))
+    if r.get("experience"):
+        jobs = []
+        for j in r["experience"]:
+            block = f"### {j['role']} · {j['org']}\n`{j['date']}`"
+            if j.get("points"): block += "\n" + "\n".join(f"- {p}" for p in j["points"])
+            jobs.append(block)
+        md.append("## Experience\n\n" + "\n\n".join(jobs))
+    if r.get("projects"):
+        projects = []
+        for p in r["projects"]:
+            block = f"### {p['name']}\n{p['desc']}"
+            if p.get("stack"): block += "\n" + " ".join(f"`{s}`" for s in p["stack"])
+            projects.append(block)
+        md.append("## Projects\n\n" + "\n\n".join(projects))
+    if r.get("education"):
+        md.append("## Education\n\n" + "\n\n".join(
+            f"### {e['degree']} · {e['school']}\n`{e['date']}`" + (f"\n{e['note']}" if e.get("note") else "")
+            for e in r["education"]))
+    if r.get("certifications"):
+        md.append("## Certifications & Activities\n\n" + "\n".join(f"- {c}" for c in r["certifications"]))
+    if r.get("highlights"):
+        md.append("## Highlights\n\n" + "\n".join(f"- {h}" for h in r["highlights"]))
+    if r.get("contact"):
+        md.append("## Contact\n\n" + " · ".join(f"[{n}]({u})" for n, u in r["contact"]))
+    return "\n\n".join(md)
+
 def main():
     os.makedirs("assets", exist_ok=True)
     d = fetch(); apply_live(d); user = os.getenv("GH_USER") or C["username"]
     for mode, t in THEMES.items():
         random.seed(42)
-        cards = {"hero":hero(t),"about":about(t),"stack":stack(t),"stats":stats(t,d),"streak":streak(t,d),"timeline":timeline(t,d),"push":push(t,d)}
+        cards = {"hero":hero(t),"stats":stats(t,d),"streak":streak(t,d),"timeline":timeline(t,d),"push":push(t,d)}
         for n, (h, body) in cards.items(): svg(f"assets/{n}-{mode}.svg", W, h, body, t)
         for i, (n, l1, l2, lang) in enumerate(C["projects"]):
             b = f'<rect x=".5" y=".5" width="439" height="119" rx="6" fill="none" stroke="{t["line"]}"/>' + sq(16,18,10,t["s"][3]) + tx(34,28,n,t["s"][3],15,'font-weight="bold"') + tx(16,56,l1,t["dim"],12) + tx(16,74,l2,t["dim"],12) + sq(16,95,9,t["s"][2]) + tx(32,104,lang,t["fg"],12)
             svg(f"assets/project{i}-{mode}.svg", 440, 120, b, t)
-        for n in C["socials"]:
-            svg(f"assets/{n}-{mode}.svg", 140, 36, sq(20,13,10,t["s"][3]) + tx(40,23,n,t["fg"]), t)
-    md = [pic("hero", f'{C["name"]}: {C["headline"]}'), pic("about","About"), pic("stack","Stack: "+", ".join(s[1] for s in C["stack"])), pic("stats","GitHub stats"), pic("streak","Contribution streak"), *([pic("timeline","Project timeline")] if d["repos"] else []), *(["### projects"] if C["projects"] else []),
-          " ".join(f'<a href="https://github.com/{user}/{p[0]}">{pic(f"project{i}", p[0], "49%")}</a>' for i, p in enumerate(C["projects"])),
-          '<p align="center">' + "".join(f'<a href="{url}">{pic(n, n, "140")}</a>' for n, url in C["socials"].items()) + "</p>", pic("push","git push origin main")]
+    md = [pic("hero", f'{C["name"]}: {C["headline"]}'), resume_md(C["resume"]), pic("stats","GitHub stats"), pic("streak","Contribution streak")]
+    if d["repos"]: md.append(pic("timeline","Project timeline"))
+    if C["projects"]:
+        md.append("### Pinned repositories")
+        md.append(" ".join(f'<a href="https://github.com/{user}/{p[0]}">{pic(f"project{i}", p[0], "49%")}</a>' for i, p in enumerate(C["projects"])))
+    md.append(pic("push","git push origin main"))
     open("README.md","w",encoding="utf-8").write("\n\n".join(md)+"\n")
 
 if __name__ == "__main__": main()
