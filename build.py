@@ -53,14 +53,10 @@ def face(t, cols=40, rows=46, cell=6):
             if lv: out.append(sq(10+x*cell, 12+y*cell, cell-1, t["s"][lv]))
     return "".join(out)
 
-def logo(t, cols=75, cell=4):
+def logo(t, cols=100, cell=3):
     """logo.png (dark artwork on a light background) drawn out of squares."""
     from PIL import Image
-    im = Image.open("logo.png")
-    if im.mode != "L":
-        rgba = im.convert("RGBA")
-        bg = Image.new("RGBA", rgba.size, (255, 255, 255, 255))
-        im = Image.alpha_composite(bg, rgba).convert("L")
+    im = Image.open("logo.png").convert("L")
     rows = round(cols*im.height/im.width)
     im = im.resize((cols, rows), Image.LANCZOS)
     return "".join(sq(x*cell, 126-rows*cell/2+y*cell, cell-.5, t["s"][3]) for y in range(rows) for x in range(cols) if im.getpixel((x, y)) < 128)
@@ -68,11 +64,7 @@ def logo(t, cols=75, cell=4):
 def hero(t):
     name = [c for c in C["name"].upper() if c in GLYPHS]
     cell = min(14, 560 // max(1, len(name)*6))
-    if os.path.exists("logo.png"):
-        try: b = logo(t)
-        except (ImportError, OSError, ValueError): b = face(t)
-    else:
-        b = face(t)
+    b = logo(t) if os.path.exists("logo.png") else face(t)
     for i, c in enumerate(name):
         for col in range(5):
             bits = int(GLYPHS[c][col*2:col*2+2], 16)
@@ -254,7 +246,6 @@ def bullets(t, title, cmd, items):
 
 STACK = ["JavaScript","TypeScript","React","Node.js","Python","Django","FastAPI","Java","Three.js","Tailwind CSS","PostgreSQL","Docker","Linux","Figma","Redis","Git"]
 COLORS = ["#f7df1e","#3178c6","#61dafb","#5fa04e","#4b8bbe","#44b78b","#05998b","#f89820","#dddddd","#38bdf8","#4f7be8","#2496ed","#fcc624","#f24e1e","#ff6656","#f05032"]
-STACK_META = {n: (a, c) for n, a, c in zip(STACK, "JS TS Re No Py Dj FA Jv 3D Tw Pg Dk Lx Fg Rd Gt".split(), COLORS)}
 
 def gitlog(t):
     """Short 'git log --graph' built from experience and education, as in the video."""
@@ -270,7 +261,7 @@ def gitlog(t):
 
 def stack(t):
     """Icon grid. Put icons/<Name>.svg in the repo to replace a letter tile with a real icon."""
-    names = (C.get("stack_featured") or STACK)[:16]
+    names = C.get("stack_featured", STACK)[:16]
     b = head(t, "stack", f"ls ~/stack | wc -l  {len(names)}")
     for i, name in enumerate(names):
         x, y = i%8*108+33, 40+i//8*80
@@ -279,8 +270,8 @@ def stack(t):
             with open(icon, "rb") as f: data = base64.b64encode(f.read()).decode()
             b += f'<image class="q d{i}" x="{x}" y="{y}" width="38" height="38" href="data:image/svg+xml;base64,{data}"/>'
         else:
-            short, color = STACK_META.get(name, (name[:2], COLORS[i%16]))
-            b += f'<rect class="q d{i}" x="{x}" y="{y}" width="38" height="38" rx="6" fill="{color}"/>' + tx(x+19, y+25, short, "#111111", 14, 'text-anchor="middle" font-weight="bold"')
+            short = dict(zip(STACK, "JS TS Re No Py Dj FA Jv 3D Tw Pg Dk Lx Fg Rd Gt".split())).get(name, name[:2])
+            b += f'<rect class="q d{i}" x="{x}" y="{y}" width="38" height="38" rx="6" fill="{COLORS[i%16]}"/>' + tx(x+19, y+25, short, "#111111", 14, 'text-anchor="middle" font-weight="bold"')
         b += tx(x+19, y+58, name, t["fg"], 11, 'text-anchor="middle"')
     return 40+80*((len(names)+7)//8), b
 
@@ -296,29 +287,6 @@ def resume_cards(t, r):
     if r.get("certifications"): cards["certs"] = bullets(t, "certifications", "ls ~/certs", r["certifications"])
     if r.get("highlights"): cards["highlights"] = bullets(t, "highlights", "cat highlights", r["highlights"])
     return cards
-
-def resume_text(r):
-    """Complete selectable, searchable copy of the resume for the README."""
-    text = [r.get("about", "")]
-    if r.get("skills"):
-        text += [f"**{g}:** {', '.join(items)}" for g, items in r["skills"]]
-    if r.get("experience"):
-        text.append("**Experience**\n\n" + "\n\n".join(
-            f"- **{j['role']}**, {j['org']} ({j['date']})" + ("\n  " + "; ".join(j["points"]) if j.get("points") else "")
-            for j in r["experience"]))
-    if r.get("projects"):
-        text.append("**Projects**\n\n" + "\n\n".join(
-            f"- **{p['name']}** — {p['desc']}" + (f" (`{'`, `'.join(p['stack'])}`)" if p.get("stack") else "")
-            for p in r["projects"]))
-    if r.get("education"):
-        text += [f"**{x['degree']}**, {x['school']} ({x['date']})" + (" — " + x["note"] if x.get("note") else "") for x in r["education"]]
-    if r.get("certifications"):
-        text.append("**Certifications & Activities**\n\n" + "\n".join(f"- {c}" for c in r["certifications"]))
-    if r.get("highlights"):
-        text.append("**Highlights**\n\n" + "\n".join(f"- {h}" for h in r["highlights"]))
-    if r.get("contact"):
-        text.append("**Contact:** " + " · ".join(f"[{n}]({u})" for n, u in r["contact"]))
-    return "\n\n".join(text)
 
 def main():
     os.makedirs("assets", exist_ok=True)
@@ -337,7 +305,7 @@ def main():
             svg(f"assets/project{i}-{mode}.svg", 400, 80, b, t)
     md = [pic("hero", f'{C["name"]}: {C["headline"]}'), pic("log","Experience and education"), pic("stack","Tech stack"), pic("stats","GitHub stats"), pic("streak","Contribution streak")]
     if d["repos"]: md.append(pic("timeline","Project timeline"))
-    md.append("### Projects")
+    md.append("### projects")
     real = {r["name"] for r in d["repos"]}
     md.append(" ".join(f'<a href="https://github.com/{user}{"/"+p[0] if p[0] in real else ""}">{pic(f"project{i}", p[0], "49%")}</a>' for i, p in enumerate(C["projects"])))
     links = C["resume"].get("contact", [])
@@ -345,7 +313,10 @@ def main():
     md.append(pic("push","git push origin main"))
     full = "\n\n".join(pic(n, n) for n in resume_cards(THEMES["dark"], C["resume"]))
     md.append(f"<details>\n<summary><b>Full resume</b> (all skills, experience, projects, certifications)</summary>\n\n{full}\n\n</details>")
-    md.append("<details>\n<summary>Plain-text resume</summary>\n\n" + resume_text(C["resume"]) + "\n\n</details>")
+    r = C["resume"]  # selectable, searchable copy for recruiters and screen readers
+    text = [r["about"]] + [f"**{g}:** {', '.join(i)}" for g, i in r.get("skills", [])]
+    text += [f"**{j['role']}**, {j['org']} ({j['date']})" for j in r.get("experience", [])]
+    md.append("<details>\n<summary>Plain-text resume</summary>\n\n" + "\n\n".join(text) + "\n\n</details>")
     open("README.md","w",encoding="utf-8").write("\n\n".join(md)+"\n")
 
 if __name__ == "__main__": main()
