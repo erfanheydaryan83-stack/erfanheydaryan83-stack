@@ -169,7 +169,8 @@ def fetch():
             if author.lower() == me:
                 commits.append({"oid": c["abbreviatedOid"], "msg": c["messageHeadline"], "date": c["committedDate"][:10], "repo": n["name"], "at": c["committedDate"]})
     commits.sort(key=lambda c: c["at"], reverse=True)
-    return {"picks": [info(n) for n in u["pinnedItems"]["nodes"]] or [info(n) for n in own[:4]], "commits": commits,
+    picks = [info(n) for n in u["pinnedItems"]["nodes"] if n["name"].lower() != me] or [info(n) for n in own[:4]]
+    return {"picks": picks, "commits": commits,
             "repos": [{"name": n["name"], "created": n["createdAt"][:10], "pushed": n["pushedAt"][:10]} for n in own if n["pushedAt"]],
             "Commits":cc["totalCommitContributions"],"PRs":u["pullRequests"]["totalCount"],"Issues":u["issues"]["totalCount"],
             "Stars":sum(n["stargazerCount"] for n in repos["nodes"]),"Repos":repos["totalCount"],"langs":langs,
